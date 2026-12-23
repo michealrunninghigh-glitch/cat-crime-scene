@@ -1,10 +1,12 @@
 """Cat Crime Scene: a wordless gag in one frame.
 
-A proud orange cat sits beside the flowerpot it clearly knocked off the
-shelf, half-lidded eyes slid away from the mess, a leaf stuck on its head,
-soil on one paw, paw prints in the dirt, chalk outline and evidence tents
-around the scene, caution tape in the foreground. No words anywhere.
-Pure standard library: 2x supersampled rasterizer, zlib PNG, 1024x1024.
+Interrogation-lamp noir: a proud orange cat sits in the spotlight beside
+the cracked flowerpot it clearly knocked off the shelf -- half-lidded eyes
+slid away from the mess, a leaf stuck on its head, a guilt sweat drop,
+soil on one paw, a paw-print trail in the dirt, chalk outline and
+dot-count evidence markers around the scene, caution tape in front.
+No words anywhere. Pure standard library: 2x supersampled rasterizer,
+zlib PNG, 1024x1024. Set NOIR = False for the bright daytime variant.
 """
 import math, os, struct, sys, zlib
 
@@ -130,89 +132,161 @@ def leaf(cx, cy, length, width, ang, col=LEAF):
     poly(pts, col)
     line(cx, cy, cx + length*math.cos(ang), cy + length*math.sin(ang), 3, LEAFD)
 
+
+NOIR = True
+
 def background():
-    rect(0, 0, W, 640, WALL)
-    rect(0, 470, W, 170, WALL2)
-    rect(0, 628, W, 16, C("#d9b57e"))
-    rect(0, 644, W, 380, FLOOR)
-    for y in range(690, 1024, 62):
-        rect(0, y, W, 5, FLOOR2)
-    for x in (140, 420, 700, 930):
-        rect(x, 644, 5, 380, FLOOR2)
-    # crooked picture frame, top right, clear of the ears
-    fr = [(824, 56), (1004, 86), (986, 234), (806, 202)]
-    poly(fr, C("#8a5a2b")); outline(fr, 8)
-    inner = [(844, 78), (980, 104), (966, 210), (828, 182)]
-    poly(inner, C("#bfe3ea"))
-    ellipse(910, 152, 44, 22, C("#f2a03d"), 0.18)          # fish body
-    poly([(868, 140), (840, 122), (846, 168)], C("#f2a03d"))
-    circle(938, 144, 5, INK)
-    # wall shelf the pot fell from: one empty gap, a dangling vine
-    rect(64, 452, 330, 20, C("#8a5a2b"))
-    outline([(64, 452), (394, 452), (394, 472), (64, 472)], 6)
-    for bx, bw, bc in ((84, 34, "#c94f4f"), (122, 28, "#3e7cb1"), (154, 38, "#e9b44c")):
-        rect(bx, 360, bw, 92, C(bc))
-        outline([(bx, 360), (bx+bw, 360), (bx+bw, 452), (bx, 452)], 5)
-    ellipse(330, 424, 30, 28, C("#7fb069"))                 # surviving small plant
-    poly([(306, 424), (354, 424), (346, 452), (314, 452)], POT)
-    bez((330, 404), (366, 448), (348, 500), (372, 548), 6, LEAFD)
-    leaf(372, 548, 52, 20, 1.15)
-    paw_print(252, 416, 0.85, C("#d9b57e"), 0.3)           # dusty paw print in the gap
+    if NOIR:
+        rect(0, 0, W, 600, C("#2b3d5c"))
+        rect(0, 600, W, 424, C("#2c2118"))
+        for y in range(660, 1024, 64):
+            rect(0, y, W, 5, C("#1e150e"))
+        # interrogation lamp cone over the scene
+        line(612, 0, 612, 58, 10, C("#0c1424"))
+        poly([(540, 112), (684, 112), (646, 52), (578, 52)], C("#e8b90e"))
+        outline([(540, 112), (684, 112), (646, 52), (578, 52)], 7, C("#0c1424"))
+        poly([(558, 112), (666, 112), (1010, 930), (60, 930)], C("#46587a"))
+        ellipse(535, 895, 485, 125, C("#52678c"))
+        circle(612, 116, 17, C("#ffe9a8"))
+    else:
+        rect(0, 0, W, 592, WALL)
+        rect(0, 452, W, 140, WALL2)
+        rect(0, 580, W, 14, C("#d9b57e"))
+        rect(0, 594, W, 430, FLOOR)
+        for y in range(656, 1024, 64):
+            rect(0, y, W, 5, FLOOR2)
+        for x in (180, 470, 760):
+            rect(x, 594, 5, 430, FLOOR2)
+    if not NOIR:
+        # crooked clock, stopped at the moment of the crime
+        ell_o(168, 128, 92, 92, C("#fff6e3"), ow=10)
+        for i in range(12):
+            a = 2*math.pi*i/12
+            circle(168+72*math.cos(a), 128+72*math.sin(a), 6 if i % 3 else 9, INK)
+        line(168, 128, 168, 74, 11, INK)
+        line(168, 128, 214, 152, 9, INK)
+        circle(168, 128, 10, C("#c94f4f"))
+    # shelf the pot fell from: books, empty gap with dusty paw, survivor plant
+    shelf_y = 392 if NOIR else 372
+    rect(40, shelf_y, 408, 22, C("#8a5a2b"))
+    outline([(40, shelf_y), (448, shelf_y), (448, shelf_y+22), (40, shelf_y+22)], 6)
+    for bx, bw, bc, tilt in ((62, 40, "#c94f4f", 0), (106, 34, "#3e7cb1", 0),
+                             (144, 44, "#e9b44c", 14)):
+        pts = [(bx+tilt, shelf_y-118), (bx+bw+tilt, shelf_y-118),
+               (bx+bw, shelf_y), (bx, shelf_y)]
+        poly(pts, C(bc)); outline(pts, 5)
+        line(bx+6+tilt, shelf_y-92, bx+bw-6+tilt, shelf_y-92, 5, CREAM)
+    paw_print(268, shelf_y-46, 1.15, C("#c9a06a") if not NOIR else C("#d9c9a8"), 0.25)
+    # surviving small plant, tipping toward the edge
+    ellipse(398, shelf_y-66, 40, 38, C("#7fb069"))
+    poly([(366, shelf_y-58), (430, shelf_y-58), (420, shelf_y), (376, shelf_y)], POT)
+    outline([(366, shelf_y-58), (430, shelf_y-58), (420, shelf_y), (376, shelf_y)], 5)
+    bez((398, shelf_y-88), (440, shelf_y-30), (424, shelf_y+52), (448, shelf_y+118), 7, LEAFD)
+    leaf(448, shelf_y+118, 62, 24, 1.1)
+    if not NOIR:
+        # crooked fish picture, top right
+        fr = [(838, 44), (1008, 74), (992, 216), (822, 186)]
+        poly(fr, C("#8a5a2b")); outline(fr, 8)
+        inner = [(858, 66), (986, 92), (974, 192), (842, 164)]
+        poly(inner, C("#bfe3ea"))
+        ellipse(918, 134, 42, 21, C("#f2a03d"), 0.18)
+        poly([(882, 122), (856, 104), (862, 148)], C("#f2a03d"))
+        circle(944, 126, 5, INK)
     # rug
-    ell_o(512, 822, 478, 158, RUG, ow=8)
-    ellipse(512, 822, 428, 128, RUG2)
-    ellipse(512, 822, 428, 128, RUG)
+    ell_o(512, 838, 505, 172, RUG, ow=8)
+    ellipse(512, 838, 452, 140, RUG2)
+    ellipse(512, 838, 452, 140, RUG)
+    for i in range(28):  # cream stitch dashes on rug border
+        a = 2*math.pi*i/28
+        x, y = 512+478*math.cos(a), 838+156*math.sin(a)
+        circle(x, y, 5, CREAM)
 
 def chalk_outline():
-    for i in range(40):
+    for i in range(18):
         if i % 2 == 0:
-            a0 = 2*math.pi*i/40; a1 = 2*math.pi*(i+0.82)/40
-            arc(318, 806, 292, 118, a0, a1, 7, CHALK, n=8)
+            a0 = math.pi*(0.09 + 0.84*i/18); a1 = math.pi*(0.09 + 0.84*(i+0.82)/18)
+            arc(312, 786, 336, 164, a0, a1, 14, CHALK, n=8)
 
-def evidence_tent(cx, cy, s=1.0):
-    pts = [(cx-34*s, cy), (cx, cy-58*s), (cx+34*s, cy)]
-    poly(pts, TAPE); outline(pts, 6)
-    poly([(cx, cy-58*s), (cx+34*s, cy), (cx+8*s, cy)], C("#e8b90e"))
-    circle(cx-4*s, cy-20*s, 7*s, INK)
+def big_paw(cx, cy, rot):
+    col = C("#33200f")
+    ellipse(cx, cy, 30, 24, col, rot)
+    for dx, dy in ((-34, -26), (-13, -38), (12, -38), (33, -24)):
+        rx = dx*math.cos(rot) - dy*math.sin(rot)
+        ry = dx*math.sin(rot) + dy*math.cos(rot)
+        ellipse(cx+rx, cy+ry, 11, 15, col, rot)
+
+def evidence_tent(cx, cy, s=1.0, dots=1):
+    # classic evidence marker: white front face, yellow side, dot-count = number
+    front = [(cx-46*s, cy), (cx-6*s, cy-76*s), (cx+30*s, cy)]
+    side = [(cx-6*s, cy-76*s), (cx+52*s, cy-58*s), (cx+52*s, cy), (cx+30*s, cy)]
+    poly(side, TAPE); outline(side, 6)
+    poly(front, C("#ffffff")); outline(front, 6)
+    spots = {1: [(0, -26)], 2: [(-14, -20), (12, -34)],
+             3: [(-16, -16), (14, -22), (-2, -44)]}[dots]
+    for dx, dy in spots:
+        circle(cx+(dx-8)*s, cy+dy*s, 9*s, INK)
 
 def flowerpot():
-    # soil spill spreading from the pot mouth toward the cat
-    blob = [(330, 742), (452, 726), (548, 762), (566, 806), (500, 848),
-            (392, 862), (292, 838), (258, 790)]
-    poly(blob, SOIL); outline(blob, 5, SOIL)
-    for x, y, r in ((380, 780, 16), (462, 806, 13), (330, 816, 11),
-                    (512, 782, 9), (420, 742, 8)):
+    # soil spill: big readable mound pouring from the mouth toward the cat
+    blob = [(386, 742), (506, 762), (572, 820), (548, 892), (452, 910),
+            (368, 896), (330, 828)]
+    poly(blob, SOIL); outline(blob, 6, SOIL)
+    for x, y, r in ((430, 800, 20), (512, 846, 16), (362, 856, 14),
+                    (474, 770, 11), (540, 800, 10), (404, 892, 12)):
         circle(x, y, r, SOIL2)
-    # plant torn out by the roots, leaves splayed behind and in front
-    for ang, ln in ((-2.75, 150), (-2.45, 175), (-3.05, 130), (-2.15, 120)):
-        sx, sy = 352, 742
-        ex, ey = sx + ln*math.cos(ang), sy + ln*math.sin(ang)*0.55
-        bez((sx, sy), (sx-60, sy-38), (ex+30, ey-10), (ex, ey), 8, LEAFD)
-        leaf(ex, ey, 86, 30, ang+0.5)
-        leaf(ex, ey, 70, 25, ang-0.45, LEAFD)
-    for i in range(6):  # exposed roots
-        bez((368, 756), (410, 736+i*8), (438, 762+i*10),
-            (462+((i*37) % 40), 748+i*16), 5, C("#c9a06a"))
-    # overturned pot, mouth facing the cat
-    body = [(128, 668), (352, 700), (368, 838), (150, 852)]
-    poly(body, POT); outline(body, 8)
-    poly([(150, 706), (356, 734), (360, 776), (152, 756)], POTD)
-    rim = ellipse(362, 770, 34, 76, POTD)
-    outline(rim[::2], 8)
-    ellipse(362, 770, 22, 60, SOIL)
-    ellipse(362, 752, 18, 34, SOIL2)
-    bez((352, 800), (268, 842), (196, 820), (128, 862), 9, LEAFD)
-    leaf(128, 862, 92, 34, 2.85)
-    leaf(196, 826, 84, 30, -2.5)
-    leaf(268, 848, 76, 28, 0.5, LEAFD)
-    shard = [(196, 884), (258, 862), (272, 900), (214, 912)]  # broken shard
+    for x, y in ((452, 826), (396, 782), (522, 884)):
+        circle(x, y, 6, C("#c9a06a"))
+    leaf(430, 700, 88, 32, -0.35, LEAFD)   # one leaf flopped over the rim
+    # leaves trapped behind/under the pot
+    leaf(186, 688, 118, 42, -2.45)
+    leaf(282, 672, 104, 38, -2.0, LEAFD)
+    leaf(96, 856, 104, 38, 2.7)
+    # overturned pot, bigger, mouth facing the cat, thick rim lip
+    body = [(112, 664), (396, 640), (408, 862), (124, 848)]
+    poly(body, POT); outline(body, 9)
+    poly([(118, 712), (400, 700), (404, 756), (122, 760)], POTD)   # band
+    poly([(114, 668), (396, 644), (400, 670), (116, 696)], C("#dd7a4a"))  # highlight
+    lip = [(352, 624), (424, 630), (430, 876), (358, 870)]
+    poly(lip, C("#b04a28")); outline(lip, 7)
+    rim = ellipse(428, 753, 40, 124, POTD)
+    outline(rim[::2], 9)
+    ellipse(428, 753, 27, 102, SOIL)
+    ellipse(428, 720, 19, 54, SOIL2)
+    base = ellipse(118, 756, 18, 94, POTD)
+    outline(base[::2], 8)
+    ellipse(118, 756, 10, 72, C("#a54424"))
+    # crack zigzag across the body
+    path([(214, 652), (246, 706), (220, 756), (262, 812), (240, 850)], 7, INK)
+    path([(246, 706), (302, 726)], 5, INK)
+    shard = [(196, 902), (268, 878), (286, 920), (220, 934)]
     poly(shard, POT); outline(shard, 6)
-    # soil trail and paw prints marching from the pot to the cat
-    for x, y, r in ((404, 884, 13), (452, 902, 10), (500, 918, 8)):
-        circle(x, y, r, SOIL)
-    paw_print(398, 838, 1.35, SOIL, 0.9)
-    paw_print(440, 900, 1.35, SOIL, 1.25)
-    leaf(806, 902, 64, 24, 0.35, LEAFD)  # one fallen leaf by the clean paw
+    line(214, 900, 262, 892, 5, POTD)
+    # paw-print trail marching from the spill to the cat: the smoking gun
+    big_paw(338, 908, 0.85)
+    big_paw(448, 930, 1.1)
+
+def tape(y=968):
+    band = [(-10, y), (1034, y-30), (1034, y+34), (-10, y+64)]
+    poly(band, TAPE); outline(band, 7)
+    for x in range(-40, 1080, 92):
+        yy = y - 30*(x/1024)
+        poly([(x, yy+2), (x+34, yy), (x+10, yy+62), (x-24, yy+64)], INK)
+
+def scene():
+    background()
+    ellipse(688, 922, 238, 42, RUG2)
+    ellipse(262, 886, 210, 42, RUG2)
+    flowerpot()
+    chalk_outline()
+    cat(688)
+    drop = [(866 + 26*math.sin(a)*(0.55-0.45*math.cos(a)),
+             306 - 40*math.cos(a)) for a in
+            [2*math.pi*i/28 for i in range(28)]]
+    poly(drop, C("#7fd4f2")); outline(drop[::2], 6)
+    evidence_tent(492, 692, 1.05, dots=1)
+    evidence_tent(142, 936, 0.95, dots=2)
+    tape()
+
 
 def cat(cx=648):
     ell_o(cx, 772, 202, 158, CAT, ow=8)          # haunches
@@ -270,23 +344,6 @@ def cat(cx=648):
     leaf(cx-58, 238, 104, 36, -2.25)             # incriminating leaf on head
     line(cx-58, 238, cx-96, 272, 6, LEAFD)
 
-def tape(y=946):
-    band = [(-10, y), (1034, y-34), (1034, y+30), (-10, y+64)]
-    poly(band, TAPE); outline(band, 7)
-    for x in range(-40, 1080, 92):
-        yy = y - 34*(x/1024)
-        poly([(x, yy+2), (x+34, yy), (x+10, yy+62), (x-24, yy+64)], INK)
-
-def scene():
-    background()
-    ellipse(648, 918, 230, 44, RUG2)   # soft ground shadows
-    ellipse(250, 876, 190, 40, RUG2)
-    chalk_outline()
-    flowerpot()
-    cat(648)
-    evidence_tent(438, 716)
-    evidence_tent(312, 934, 0.9)
-    tape()
 
 def downsample():
     out = bytearray(W*H*3)
